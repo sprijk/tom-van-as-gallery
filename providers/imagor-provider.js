@@ -93,7 +93,29 @@ export const getImage = (src, { modifiers = {}, baseURL, imageBaseURL } = {}) =>
   pathParts.push(...operations);
 
   // Add the source URL
-  pathParts.push(encodeURIComponent(sourceUrl));
+  // Note: We don't fully encode the URL - Imagor expects the URL structure intact
+  // Only encode characters that would break the URL parsing, but keep slashes and colons
+  const encodedSourceUrl = sourceUrl
+    .split('/')
+    .map((part, index) => {
+      // Don't encode the protocol part (http: or https:)
+      if (index === 0 && (part === 'http:' || part === 'https:')) {
+        return part;
+      }
+      // Don't encode empty parts (from double slashes in http://)
+      if (part === '') {
+        return part;
+      }
+      // Encode each path segment, but preserve the port number in host:port
+      if (index === 2 && part.includes(':')) {
+        // This is the host:port part
+        const [host, port] = part.split(':');
+        return `${encodeURIComponent(host)}:${port}`;
+      }
+      return encodeURIComponent(part);
+    })
+    .join('/');
+  pathParts.push(encodedSourceUrl);
 
   // Join all parts with slashes
   const path = pathParts.join('/');
