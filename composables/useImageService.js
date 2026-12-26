@@ -13,7 +13,7 @@ export const useImageService = () => {
   const categoriesCache = useState('categoriesCache', () => null);
 
   // Get all paintings with proper fetch handling
-  const getAllPaintings = async (forceRefresh = false, headers = null) => {
+  const getAllPaintings = async (forceRefresh = false) => {
     try {
       // Use cache if available and not forcing refresh
       if (paintingsCache.value && !forceRefresh) {
@@ -23,14 +23,8 @@ export const useImageService = () => {
       isLoading.value = true;
       apiError.value = null;
 
-      // Set up fetch options
-      const options = {};
-      if (headers) {
-        options.headers = headers;
-      }
-
       // Use Nuxt's useFetch which handles both server and client correctly
-      const { data, error } = await useFetch('/api/paintings', options);
+      const { data, error } = await useFetch('/api/paintings');
 
       if (error.value) {
         throw new Error(`Server error: ${error.value.message}`);
@@ -54,7 +48,7 @@ export const useImageService = () => {
   };
 
   // Get a specific painting by ID
-  const getPaintingById = async (id, isAdmin = false) => {
+  const getPaintingById = async (id) => {
     try {
       if (!id) return null;
 
@@ -70,18 +64,9 @@ export const useImageService = () => {
         }
       }
 
-      // Set up fetch options for admin requests
-      const options = {};
-      if (isAdmin) {
-        options.headers = {
-          'x-is-admin': 'true',
-        };
-      }
-
       // Use Nuxt's useFetch
       const { data, error } = await useFetch(`/api/paintings/${id}`, {
-        ...options,
-        key: `painting-${id}-${isAdmin ? 'admin' : 'user'}`,
+        key: `painting-${id}`,
       });
 
       if (error.value) {
@@ -138,7 +123,7 @@ export const useImageService = () => {
   };
 
   // Get paintings by category
-  const getPaintingsByCategory = async (category, isAdmin = false) => {
+  const getPaintingsByCategory = async (category) => {
     try {
       if (!category) return [];
 
@@ -146,8 +131,7 @@ export const useImageService = () => {
       apiError.value = null;
 
       // Get all paintings and filter them
-      const adminHeaders = isAdmin ? { 'x-is-admin': 'true' } : null;
-      const allPaintings = await getAllPaintings(false, adminHeaders);
+      const allPaintings = await getAllPaintings();
 
       // Filter by category
       return allPaintings.filter((painting) => painting.category === category);

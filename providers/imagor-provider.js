@@ -1,4 +1,5 @@
 import { joinURL } from 'ufo';
+import { defineProvider } from '@nuxt/image/runtime';
 
 /**
  * Transforms an image using Imagor
@@ -7,7 +8,7 @@ import { joinURL } from 'ufo';
  * @param modifiers - Transformation parameters
  * @param options - Provider options from Nuxt config
  */
-export const getImage = (src, { modifiers = {}, baseURL, imageBaseURL } = {}) => {
+const getImage = (src, { modifiers = {}, baseURL, imageBaseURL } = {}) => {
   // Get configuration options from the provided parameters
   const defaultFormat = 'webp';
   const defaultQuality = 80;
@@ -127,3 +128,5 @@ export const getImage = (src, { modifiers = {}, baseURL, imageBaseURL } = {}) =>
     url: finalURL,
   };
 };
+
+export default defineProvider({ getImage });

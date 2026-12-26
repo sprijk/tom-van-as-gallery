@@ -3,13 +3,7 @@ import { DatabaseService } from './databaseService';
 
 let dbInstance = null;
 
-export async function getDatabase() {
-  const config = useRuntimeConfig();
-
-  if (!dbInstance) {
-    dbInstance = new DatabaseService(config.dbPath);
-    await dbInstance.init();
-  }
-
+export function getDatabase() {
+  dbInstance ??= new DatabaseService(useRuntimeConfig().dbPath);
   return dbInstance;
 }

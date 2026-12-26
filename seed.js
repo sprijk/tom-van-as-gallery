@@ -1,13 +1,13 @@
 // seed.js
 import fs from 'fs';
 import path from 'path';
-import sqlite3 from 'sqlite3';
+import { DatabaseSync } from 'node:sqlite';
 
 // Configuration
 const DB_PATH = process.env.DB_PATH || './data/database.sqlite';
 const JSON_PATH = process.env.JSON_PATH || './data/images.json';
 
-async function seed() {
+function seed() {
   console.log('Starting seed process...');
   console.log(`Database path: ${DB_PATH}`);
   console.log(`JSON file path: ${JSON_PATH}`);
@@ -19,31 +19,13 @@ async function seed() {
     fs.mkdirSync(dbDir, { recursive: true });
   }
 
-  // Create a new database connection
-  const db = new sqlite3.Database(DB_PATH);
-
-  // Wrap SQLite operations in promises
-  const run = (sql, params = []) => {
-    return new Promise((resolve, reject) => {
-      db.run(sql, params, function (err) {
-        if (err) reject(err);
-        else resolve(this);
-      });
-    });
-  };
-
-  const get = (sql, params = []) => {
-    return new Promise((resolve, reject) => {
-      db.get(sql, params, (err, result) => {
-        if (err) reject(err);
-        else resolve(result);
-      });
-    });
-  };
+  const db = new DatabaseSync(DB_PATH);
+  const run = (sql, params = []) => db.prepare(sql).run(...params);
+  const get = (sql, params = []) => db.prepare(sql).get(...params);
 
   try {
     // Create table if it doesn't exist
-    await run(`
+    run(`
       CREATE TABLE IF NOT EXISTS images (
         publicId TEXT PRIMARY KEY,
         oldUrl TEXT,
@@ -68,16 +50,23 @@ async function seed() {
 
     for (const item of jsonData) {
       // Check if record already exists
-      const existing = await get('SELECT publicId FROM images WHERE publicId = ?', [item.publicId]);
+      const existing = get('SELECT publicId FROM images WHERE publicId = ?', [item.publicId]);
 
       if (!existing) {
         // Convert boolean to integer for SQLite
         const publishedValue = item.published ? 1 : 0;
 
-        await run(
+        run(
           `INSERT INTO images (publicId, oldUrl, newUrl, destPath, labelNumber, published)
            VALUES (?, ?, ?, ?, ?, ?)`,
-          [item.publicId, item.oldUrl, item.newUrl, item.destPath, item.labelNumber, publishedValue]
+          [
+            item.publicId,
+            item.oldUrl ?? null,
+            item.newUrl ?? null,
+            item.destPath ?? null,
+            item.labelNumber ?? null,
+            publishedValue,
+          ]
         );
         inserted++;
       } else {
@@ -90,15 +79,11 @@ async function seed() {
     );
   } catch (error) {
     console.error('Error during seed process:', error);
-    process.exit(1);
+    process.exitCode = 1;
   } finally {
     // Close the database connection
     db.close();
   }
 }
 
-// Execute the seed function
-seed().catch((err) => {
-  console.error('Seed failed:', err);
-  process.exit(1);
-});
+seed();

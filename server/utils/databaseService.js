@@ -1,117 +1,29 @@
 // server/utils/databaseService.js
-import { dirname } from 'path';
-import fs from 'fs';
-import sqlite3 from 'sqlite3';
+import { dirname } from 'node:path';
+import fs from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 
 /**
  * Initialize the database connection and provide utility functions
  */
 export class DatabaseService {
   constructor(dbPath) {
-    // Resolve the database path
-    this.dbPath = dbPath;
-    this.db = null;
-    this.initialized = false;
+    fs.mkdirSync(dirname(dbPath), { recursive: true });
+    this.db = new DatabaseSync(dbPath);
+    this.db.exec('PRAGMA busy_timeout = 5000');
+    console.log(`Connected to SQLite database at ${dbPath}`);
   }
 
-  /**
-   * Initialize the database connection
-   */
-  async init() {
-    if (this.initialized) return;
-
-    // Check if the database directory exists
-    const dbDir = dirname(this.dbPath);
-    if (!fs.existsSync(dbDir)) {
-      fs.mkdirSync(dbDir, { recursive: true });
-    }
-
-    return new Promise((resolve, reject) => {
-      this.db = new sqlite3.Database(this.dbPath, (err) => {
-        if (err) {
-          console.error('Error opening database:', err);
-          reject(err);
-        } else {
-          this.initialized = true;
-          console.log(`Connected to SQLite database at ${this.dbPath}`);
-          resolve();
-        }
-      });
-    });
+  query(sql, params = []) {
+    return this.db.prepare(sql).all(...params);
   }
 
-  /**
-   * Execute a query and return multiple rows
-   */
-  async query(sql, params = []) {
-    await this.init();
-    return new Promise((resolve, reject) => {
-      this.db.all(sql, params, (err, rows) => {
-        if (err) {
-          console.error('Database query error:', err);
-          reject(err);
-        } else {
-          resolve(rows);
-        }
-      });
-    });
+  get(sql, params = []) {
+    return this.db.prepare(sql).get(...params);
   }
 
-  /**
-   * Execute a query and return a single row
-   */
-  async get(sql, params = []) {
-    await this.init();
-    return new Promise((resolve, reject) => {
-      this.db.get(sql, params, (err, row) => {
-        if (err) {
-          console.error('Database get error:', err);
-          reject(err);
-        } else {
-          resolve(row);
-        }
-      });
-    });
-  }
-
-  /**
-   * Execute a query that doesn't return results
-   */
-  async run(sql, params = []) {
-    await this.init();
-    return new Promise((resolve, reject) => {
-      this.db.run(sql, params, function (err) {
-        if (err) {
-          console.error('Database run error:', err);
-          reject(err);
-        } else {
-          resolve({
-            lastID: this.lastID,
-            changes: this.changes,
-          });
-        }
-      });
-    });
-  }
-
-  /**
-   * Close the database connection
-   */
-  async close() {
-    if (!this.initialized) return;
-
-    return new Promise((resolve, reject) => {
-      this.db.close((err) => {
-        if (err) {
-          console.error('Error closing database:', err);
-          reject(err);
-        } else {
-          this.initialized = false;
-          console.log('Database connection closed');
-          resolve();
-        }
-      });
-    });
+  run(sql, params = []) {
+    return this.db.prepare(sql).run(...params);
   }
 
   /**
@@ -133,9 +45,6 @@ export class DatabaseService {
       END;";
 
     const paintings = await this.query(sql);
-
-    console.log('Include unpublished:', includeUnpublished);
-    console.log('Collected paintings:', paintings.length);
 
     // Transform the data to match the expected format from the API
     return paintings.map((p) => {

@@ -1,35 +1,20 @@
-# Build stage
-FROM node:22 AS builder
-
+# Build
+FROM node:24.24.0-bookworm-slim AS builder
 WORKDIR /app
-
 COPY package.json package-lock.json ./
-RUN npm ci
-
+RUN npm ci --ignore-scripts
 COPY . .
-
 RUN npm run build
 
-# Production stage
-FROM node:22 AS runner
-
+# Run: the built site and the seed script need no packages, and no npm
+FROM node:24.24.0-bookworm-slim
+RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn-*
 WORKDIR /app
-
-COPY --from=builder /app/package.json .
-COPY --from=builder /app/package-lock.json .
-COPY --from=builder /app/.nuxt ./.nuxt
 COPY --from=builder /app/.output ./.output
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/seed.js ./seed.js
+COPY --from=builder /app/package.json /app/seed.js ./
 COPY --from=builder /app/data/images.json ./data/images.json
-
-RUN npm ci --production
-
-ENV NODE_ENV=production
-ENV PORT=3000
-
-# Expose the port the app runs on
+# node:sqlite still prints a warning at every start
+ENV NODE_ENV=production PORT=3000 NODE_OPTIONS=--disable-warning=ExperimentalWarning
+USER node
 EXPOSE 3000
-
-# Start the application
-CMD ["npm", "run", "start"]
+CMD ["node", ".output/server/index.mjs"]
