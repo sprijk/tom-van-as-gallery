@@ -7,7 +7,7 @@
         v-if="!isAuthenticated"
         :is-logging-in="isLoggingIn"
         :login-error="loginError"
-        @login="handleLogin"
+        @login="login"
       />
 
       <!-- Admin Dashboard -->
@@ -51,79 +51,11 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { onMounted } from 'vue';
 
-// Register the admin-auth middleware
-definePageMeta({
-  middleware: ['admin-auth'],
-});
+const { isAuthenticated, loginError, isLoggingIn, checkSession, login, logout } = useAdmin();
 
-// Authentication state
-const isAuthenticated = ref(false);
-const loginError = ref('');
-const isLoggingIn = ref(false);
-
-// Toast notification service
-const { showSuccess, showError, showInfo } = useToast();
-
-// Authentication
-async function handleLogin(password) {
-  isLoggingIn.value = true;
-  loginError.value = '';
-
-  try {
-    const { data, error } = await useFetch('/api/admin/verify-password', {
-      method: 'POST',
-      body: { password },
-    });
-
-    if (error.value) {
-      throw error.value;
-    }
-
-    if (data.value?.success) {
-      isAuthenticated.value = true;
-
-      // Store authentication state in localStorage or cookie
-      if (import.meta.client) {
-        localStorage.setItem('adminAuthenticated', 'true');
-      }
-
-      // Show success toast
-      showSuccess('Je bent succesvol ingelogd als administrator.', 'Ingelogd');
-    } else {
-      loginError.value = 'Incorrect wachtwoord';
-      showError('Het ingevoerde wachtwoord is incorrect.', 'Aanmelding mislukt');
-    }
-  } catch (error) {
-    console.error('Login error:', error);
-    loginError.value = 'Er ging iets mis bij het inloggen. Probeer het opnieuw.';
-    showError('Er ging iets mis bij het inloggen. Probeer het opnieuw.', 'Verbindingsfout');
-  } finally {
-    isLoggingIn.value = false;
-  }
-}
-
-function logout() {
-  isAuthenticated.value = false;
-
-  // Clear authentication state
-  if (import.meta.client) {
-    localStorage.removeItem('adminAuthenticated');
-  }
-
-  showInfo('Je bent uitgelogd.', 'Uitgelogd');
-}
-
-// Check authentication status on page load
-onMounted(() => {
-  if (import.meta.client) {
-    const authenticated = localStorage.getItem('adminAuthenticated') === 'true';
-    if (authenticated) {
-      isAuthenticated.value = true;
-    }
-  }
-});
+onMounted(checkSession);
 
 // SEO meta tags
 useHead({

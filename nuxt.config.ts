@@ -3,7 +3,7 @@ export default defineNuxtConfig({
   modules: ['@nuxtjs/tailwindcss', '@nuxt/image', '@nuxtjs/plausible', '@nuxt/eslint'],
 
   plugins: ['~/plugins/og-meta.js'],
-  devtools: { enabled: true },
+  devtools: { enabled: false },
 
   app: {
     head: {
@@ -52,7 +52,7 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     // Server-side variables
-    adminPassword: process.env.ADMIN_PASSWORD || 'admin123', // Default password for development
+    adminPassword: process.env.ADMIN_PASSWORD || '', // Without a password nobody can sign in
 
     // Database configuration
     dbPath: process.env.DB_PATH || './data/database.sqlite',
@@ -84,6 +84,8 @@ export default defineNuxtConfig({
   },
 
   image: {
+    // The only one we use. Without this the default comes along: an image server of its own, on /_ipx
+    provider: 'imagor',
     providers: {
       imagor: {
         provider: '~/providers/imagor-provider.js',

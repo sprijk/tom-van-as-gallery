@@ -88,19 +88,11 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 
-// Register the admin-auth middleware
-definePageMeta({
-  middleware: ['admin-auth'],
-});
-
-// Authentication state
-const isAuthenticated = ref(false);
-const loginError = ref('');
-const isLoggingIn = ref(false);
+const { isAuthenticated, loginError, isLoggingIn, checkSession, login, logout } = useAdmin();
 
 // Painting data and loading states
-const { getAllPaintings } = useImageService();
-const { showSuccess, showError, showInfo } = useToast();
+const { clearCache } = useImageService();
+const { showSuccess, showError } = useToast();
 const paintings = ref([]);
 const isLoading = ref(true);
 
@@ -111,63 +103,8 @@ const totalPaintings = ref(0);
 const totalPages = ref(1);
 const paginatedPaintings = ref([]);
 
-// Authentication
 async function handleLogin(password) {
-  isLoggingIn.value = true;
-  loginError.value = '';
-
-  try {
-    // Make an API call to verify the password
-    const response = await fetch('/api/admin/verify-password', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ password }),
-    });
-
-    if (response.ok) {
-      const result = await response.json();
-
-      if (result.success) {
-        isAuthenticated.value = true;
-
-        // Store authentication state in localStorage or cookie
-        if (import.meta.client) {
-          localStorage.setItem('adminAuthenticated', 'true');
-        }
-
-        // Show success toast
-        showSuccess('Je bent succesvol ingelogd als administrator.', 'Ingelogd');
-
-        // Fetch data for admin dashboard
-        fetchPaintings();
-      } else {
-        loginError.value = 'Incorrect wachtwoord';
-        showError('Het ingevoerde wachtwoord is incorrect.', 'Aanmelding mislukt');
-      }
-    } else {
-      loginError.value = 'Er ging iets mis bij het verifiëren van het wachtwoord';
-      showError('Er ging iets mis bij het verifiëren van het wachtwoord.', 'Server fout');
-    }
-  } catch (error) {
-    console.error('Login error:', error);
-    loginError.value = 'Er ging iets mis bij het inloggen. Probeer het opnieuw.';
-    showError('Er ging iets mis bij het inloggen. Probeer het opnieuw.', 'Verbindingsfout');
-  } finally {
-    isLoggingIn.value = false;
-  }
-}
-
-function logout() {
-  isAuthenticated.value = false;
-
-  // Clear authentication state
-  if (import.meta.client) {
-    localStorage.removeItem('adminAuthenticated');
-  }
-
-  showInfo('Je bent uitgelogd.', 'Uitgelogd');
+  if (await login(password)) fetchPaintings();
 }
 
 // Data fetching
@@ -175,11 +112,10 @@ async function fetchPaintings() {
   isLoading.value = true;
 
   try {
-    // Add admin header to get all paintings including unpublished ones
-    const headers = new Headers();
-    headers.append('x-is-admin', 'true');
-
-    const paintingsData = await getAllPaintings(true, headers);
+    // All paintings, also the ones that are not published
+    const paintingsData = await $fetch('/api/admin/paintings');
+    // The gallery itself must not show what the administrator changes from an old list
+    clearCache();
 
     // Validate paintingsData
     if (!paintingsData) {
@@ -260,15 +196,8 @@ function determineLabelStatus(painting) {
   return painting.verified ? 'verified' : 'needs_review';
 }
 
-// Check authentication status on page load
-onMounted(() => {
-  if (import.meta.client) {
-    const authenticated = localStorage.getItem('adminAuthenticated') === 'true';
-    if (authenticated) {
-      isAuthenticated.value = true;
-    }
-  }
-  fetchPaintings();
+onMounted(async () => {
+  if (await checkSession()) fetchPaintings();
 });
 
 // SEO meta tags
