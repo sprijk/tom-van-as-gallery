@@ -7,9 +7,9 @@ const cloudinary = require('cloudinary').v2;
 
 // Configure Cloudinary
 cloudinary.config({
-  cloud_name: 'dgvqkqvv1',
-  api_key: '167276225166461',
-  api_secret: 'rl3Hk2oGmwFN91ED0pEi_5BzjMU',
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
 // Configure MinIO client
@@ -17,10 +17,8 @@ const minioClient = new Minio.Client({
   endPoint: 'localhost',
   port: 9000,
   useSSL: false,
-  accessKey: 'minio-root-user',
-  secretKey: 'minio-root-password',
-  // accessKey: 'console-svcacct',
-  // secretKey: 'console-secret',
+  accessKey: process.env.MINIO_ACCESS_KEY,
+  secretKey: process.env.MINIO_SECRET_KEY,
 });
 
 // Ensure the images bucket exists
