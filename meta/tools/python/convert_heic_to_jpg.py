@@ -10,8 +10,8 @@ register_heif_opener()
 
 # Minio connection parameters
 MINIO_ENDPOINT = 'localhost:9000'
-MINIO_ACCESS_KEY = 'minio-root-user'  # Replace with your actual access key
-MINIO_SECRET_KEY = 'minio-root-password'  # Replace with your actual secret key
+MINIO_ACCESS_KEY = os.environ['MINIO_ACCESS_KEY']
+MINIO_SECRET_KEY = os.environ['MINIO_SECRET_KEY']
 MINIO_BUCKET = 'tomvanas-kunst'     # Replace with your actual bucket name
 USE_SSL = False                       # Set to True if your Minio uses HTTPS
 
